@@ -13,10 +13,32 @@ the cascade purely by coming later — no !important needed, and it can never
 touch anything horizon_desk.css didn't already expose as a variable.
 """
 
+import colorsys
+
 import frappe
 from werkzeug.wrappers import Response
 
 DOCTYPE = "Horizon Theme Settings"
+
+DEFAULT_PRIMARY = "#1D2D44"
+
+# إزاحات الإضاءة دي مستخرجة من الدرجات المسلَّمة يدويًا في horizon_desk.css
+# منسوبةً لإضاءة الأساسي (#1D2D44 ≈ L 0.19) — عشان أي أساسي جديد ياخد
+# نفس العائلة التدرجية اللي الملف متصمم عليها
+_SHADE_OFFSETS = {
+    "950": -0.075,
+    "900": -0.033,
+    "700": 0.07,
+    "500": 0.15,
+    "300": 0.38,
+}
+
+
+def _shade(hex_color: str, dl: float) -> str:
+    r, g, b = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, l, s = colorsys.rgb_to_hls(r, g, b)
+    r2, g2, b2 = colorsys.hls_to_rgb(h, max(0.0, min(1.0, l + dl)), s)
+    return "#{:02X}{:02X}{:02X}".format(round(r2 * 255), round(g2 * 255), round(b2 * 255))
 
 FONT_STACKS = {
     "Tajawal": ("'Tajawal','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif",
@@ -45,8 +67,24 @@ def theme_css():
     if font_url:
         lines.append(f"@import url('{font_url}');")
 
+    primary = settings.primary_color or DEFAULT_PRIMARY
+
     lines.append(":root{")
-    lines.append(f"  --h-navy: {settings.primary_color or '#1D2D44'};")
+    lines.append(f"  --h-navy: {primary};")
+    # الدرجات المشتقة (نافبار 900، حدود 300، ...) لازم تتبع الأساسي الجديد
+    # وإلا يظهر لونان في نفس الشاشة (مقيس فعليًا: نافبار كحلي وشيبس نبيتي).
+    # بتتولّد بس لما الأساسي يتغيّر — مع الافتراضي بنسيب القيم المضبوطة
+    # يدويًا في horizon_desk.css زي ما هي، فيفضل ضمان «التركيب لا يغيّر
+    # شيئًا» حرفيًا
+    if primary.upper() != DEFAULT_PRIMARY:
+        try:
+            shades = [(s, _shade(primary, dl)) for s, dl in _SHADE_OFFSETS.items()]
+            lines.extend(f"  --h-navy-{s}: {v};" for s, v in shades)
+        except (ValueError, IndexError):
+            # قيمة مشوّهة عدّت من غير validation (تعديل DB مباشر) — نسيب
+            # الدرجات المسلَّمة بدل ما نقع 500 على كل صفحة (نفس فلسفة
+            # الـclamp الدفاعي تحت)
+            pass
     lines.append(f"  --h-steel: {settings.accent_color or '#8FA8CC'};")
     lines.append(f"  --h-blue: {settings.success_color or '#5083BC'};")
     lines.append(f"  --h-amber: {settings.pending_color or '#B8860B'};")
