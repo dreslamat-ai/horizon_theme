@@ -1,0 +1,816 @@
+/* ============================================================================
+   HORIZON DESK THEME — Frappe v16
+   ============================================================================
+   Scope, by design (per explicit decision — see project notes): a POLISH
+   pass, not a restructure. Every rule below re-skins an element Frappe
+   already renders — colour, type, radius, shadow, spacing — without moving
+   anything in the DOM. No custom sidebar, no custom launcher.
+
+   CUSTOMISATION NOTE: colours, font, control radius, and sidebar widths
+   below are all --h-* custom properties for a reason — every one of them
+   is live-adjustable from Desk via Horizon Theme Settings (Settings →
+   Horizon Theme Settings), with zero CSS editing. That settings page works
+   by serving a small stylesheet (horizon_theme/api.py:theme_css) loaded
+   AFTER this file, containing only :root{...} overrides for variables
+   already declared here — see hooks.py for the load order. The values in
+   this file are the SHIPPED DEFAULTS, not a config a developer is expected
+   to hand-edit per deployment; Tajawal ships in 7 weights —
+   200/300/400/500/700/800/900 — note there is no 600, unlike Cairo, so
+   every font-weight rule below picks from that real set regardless of
+   which font Settings currently has selected (Cairo/Tajawal share that gap
+   at different weights; the Settings font list only offers ones this file
+   was built against). Font loading itself (which Google Fonts URL, or none
+   for "System Default") is also decided by that same endpoint — this file
+   never hardcodes a font URL.
+
+   v16 COMPATIBILITY NOTE — read before extending this file:
+   v16 shipped a genuinely new Desk shell (persistent per-app sidebar, an
+   Android-style "Apps" drawer, the document sidebar moved to the right).
+   That shell is new enough that its internal class names are still settling
+   upstream (see frappe/frappe#36791, #38182 — both open at time of writing).
+   For that reason this file deliberately targets two kinds of selectors
+   differently:
+     - STABLE, long-lived Frappe classes (.btn, .indicator, .list-row,
+       .form-section, .modal, .frappe-control, .awesomplete, navbar) are
+       themed with confidence — these have been part of Frappe's public,
+       de-facto DOM contract for years.
+     - The NEW v16 shell (app switcher, per-app sidebar, apps drawer) is
+       themed only at the surface level (background/text colour on its
+       outermost stable wrapper) rather than with deep nested selectors,
+       because guessing at DOM that is still moving upstream would ship
+       rules that silently do nothing today and may target the wrong node
+       tomorrow. If you need deeper theming there, inspect your own instance
+       first and extend the "NEW V16 SHELL" section below — don't assume
+       this file already covers it.
+
+   COLOUR ALLOCATION — every colour below traces back to a specific brand
+   rule, documented here so nobody "fixes" it into a solid-colour scheme by
+   accident:
+     --h-navy    the voice. Primary chrome, primary buttons, headings.
+     --h-steel   accent on DARK surfaces ONLY (navbar/sidebar). Never used
+                 on a light background — see horizon-identity notes.
+     --h-blue    reserved for SUCCESS FEEDBACK only: "Saved", "Email sent",
+                 links, focus rings. It is NOT the default button colour —
+                 that's navy. Using blue for a generic primary button would
+                 spend the one colour that means "this worked" on ornament.
+     --h-amber   workflow status: pending / draft.
+     --h-green   workflow status: approved. Deliberately muted and distinct
+                 from --h-blue — a document being approved is a business
+                 state, not a "the system worked" confirmation; conflating
+                 the two would make both mean less.
+     --h-red     workflow status: rejected / cancelled / destructive.
+   ========================================================================== */
+
+:root{
+  --h-navy-950:#101A2B;
+  --h-navy-900:#16233A;
+  --h-navy:#1D2D44;
+  --h-navy-700:#2A3D5C;
+  --h-navy-500:#3D5170;
+  --h-navy-300:#7C8CA6;
+  --h-steel:#8FA8CC;
+  --h-steel-soft:rgba(143,168,204,.14);
+  --h-blue:#5083BC;
+  --h-blue-soft:rgba(80,131,188,.10);
+  --h-amber:#B8860B;
+  --h-amber-soft:rgba(184,134,11,.12);
+  --h-green:#4E7A5C;
+  --h-green-soft:rgba(78,122,92,.12);
+  --h-red:#B04A3F;
+  --h-red-soft:rgba(176,74,63,.10);
+
+  --h-ink:#1A1717;
+  --h-muted:#4A5361;
+  --h-faint:#69727F;
+  --h-paper:#F7F8F6;
+  --h-card:#FFFFFF;
+  --h-line:#E3E5E0;
+  --h-sand:#EDEEEA;
+
+  --h-on-dark:#EEF2F9;
+  --h-on-dark-2:#B6C2DA;
+  --h-on-dark-3:#8B9AB8;
+
+  --h-r-lg:16px;
+  --h-r-md:10px;
+  --h-r-sm:7px;
+  --h-shadow-1:0 1px 2px rgba(29,45,68,.05),0 6px 16px -8px rgba(29,45,68,.12);
+  --h-shadow-2:0 4px 10px rgba(29,45,68,.08),0 20px 44px -16px rgba(29,45,68,.22);
+  --h-font:'Tajawal','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --h-mono:'JetBrains Mono','SFMono-Regular',Consolas,monospace;
+}
+
+/* ── typography ─────────────────────────────────────────────────────────── */
+body, .navbar, .modal, .form-control, .frappe-control label, .btn,
+.list-row, .page-title, h1,h2,h3,h4,h5,h6{
+  font-family: var(--h-font);
+}
+.frappe-code, .CodeMirror, pre, code, .console, .cm-editor{
+  font-family: var(--h-mono) !important;
+}
+body{ color: var(--h-ink); background: var(--h-paper); }
+a{ color: var(--h-blue); }
+a:hover{ color: var(--h-navy); }
+::selection{ background: var(--h-navy); color:#fff; }
+
+/* thin, branded scrollbars — cosmetic only, degrades gracefully where unsupported */
+*{ scrollbar-width: thin; scrollbar-color: var(--h-navy-300) transparent; }
+::-webkit-scrollbar{ width:10px; height:10px; }
+::-webkit-scrollbar-thumb{ background: var(--h-navy-300); border-radius: 99px; border:2px solid var(--h-paper); }
+::-webkit-scrollbar-thumb:hover{ background: var(--h-navy-500); }
+
+/* ── navbar (stable across versions) ───────────────────────────────────── */
+.navbar{
+  background: var(--h-navy-900) !important;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  box-shadow: none;
+}
+.navbar .navbar-brand{ color: var(--h-on-dark) !important; }
+/* .navbar a / .navbar-nav link colour, hover and active states live in one
+   place only — the "links → buttons" exceptions block below — since that
+   block also has to cancel the global chip styling on these same links;
+   splitting the colour rules from that cancellation invites drift. */
+.navbar .icon-btn.active{ color: var(--h-steel) !important; }
+.navbar .app-logo{ filter: none; } /* the H mark ships pre-coloured — never rotate/outline/3D it, see brand rules */
+#navbar-search, .navbar .search-bar input{
+  background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.16);
+  color: var(--h-on-dark);
+  border-radius: 99px;
+}
+#navbar-search::placeholder{ color: var(--h-on-dark-3); }
+#navbar-search:focus{
+  background: rgba(255,255,255,.14);
+  border-color: var(--h-steel);
+  box-shadow: 0 0 0 3px var(--h-steel-soft);
+}
+.navbar .octicon, .navbar svg{ color: var(--h-on-dark-2); }
+
+/* the icon-rail treatment for this element lives in one place, further
+   down ("icon rail, replacing the text sidebar") — colour + layout together,
+   so there's exactly one block to check if something looks off. */
+
+/* ── buttons ────────────────────────────────────────────────────────────── */
+.btn{ border-radius: var(--h-r-sm); font-weight: 700; }
+.btn-primary{
+  background: var(--h-navy) !important;
+  border-color: var(--h-navy) !important;
+  color:#fff !important;
+}
+.btn-primary:hover, .btn-primary:focus{
+  background: var(--h-navy-700) !important;
+  border-color: var(--h-navy-700) !important;
+}
+.btn-default, .btn-secondary{
+  background:#fff; border: 1.5px solid var(--h-navy-300); color: var(--h-navy);
+}
+.btn-default:hover{ border-color: var(--h-navy); background: var(--h-sand); }
+.btn-danger{ background: var(--h-red) !important; border-color: var(--h-red) !important; }
+.btn:focus-visible{ outline: 2px solid var(--h-navy); outline-offset: 2px; }
+
+/* primary "save" / submit action in the form footer — same rule, called out
+   separately because Frappe gives it its own selector in some views */
+.page-actions .btn-primary, .standard-actions .btn-primary, .form-footer .btn-primary{
+  background: var(--h-navy) !important; border-color: var(--h-navy) !important;
+}
+
+/* ── links → buttons ────────────────────────────────────────────────────
+   Every navigational link in Desk becomes a small navy-bordered pill —
+   fills navy-on-white on hover — instead of plain underlined blue text.
+   Two DELIBERATE usability exceptions, not stylistic ones:
+     • rendered user content (comments, timeline text, any markdown/rich-
+       text field) — an external URL someone pasted into a comment has to
+       stay a normal inline hyperlink; wrapping every link inside a
+       paragraph in its own bordered pill makes the text unreadable.
+     • .dropdown-menu items — a dropdown already IS a list of actions;
+       nesting a bordered pill inside another box per row is a well-known
+       anti-pattern (reads as cramped/broken, not "chic").
+   List-row links (the clickable value in a table cell) are reset back to
+   plain bold-navy text for the same reason as rich content: a dense list
+   with 8 columns of bordered pills stops being scannable as a table.
+   Everything else — breadcrumbs, list-sidebar filters, form-sidebar
+   "assigned to / tags / attachments" links, standard-actions extra links,
+   connections/dashboard link-cards — becomes the chip.
+   Uses !important throughout because it has to beat both Frappe's own
+   `a{ color }` defaults AND, for the exception list below, its own base
+   rule — same justification as every other !important in this file. */
+a:not(.btn):not(.navbar-brand):not(.app-logo):not(.dropdown-item){
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px !important;
+  border: 1.5px solid var(--h-navy) !important;
+  border-radius: 999px !important;
+  color: var(--h-navy) !important;
+  background: #fff !important;
+  font-weight: 700;
+  font-size: .86em;
+  text-decoration: none !important;
+  line-height: 1.5;
+  transition: background .18s, color .18s, box-shadow .18s;
+}
+a:not(.btn):not(.navbar-brand):not(.app-logo):not(.dropdown-item):hover{
+  background: var(--h-navy) !important;
+  color: #fff !important;
+  box-shadow: var(--h-shadow-1);
+}
+
+/* exceptions — see the rationale above for each group. Every property the
+   chip rule sets with !important must be explicitly reset here too — two
+   !important declarations on the same property always resolve by SOURCE
+   ORDER, so leaving even one property untouched (color, in an earlier draft
+   of this file) lets the chip rule silently win it back. */
+.workspace-sidebar a, [class*="sidebar"][class*="workspace"] a{
+  display: flex !important; border: none !important; background: transparent !important;
+  padding: 0 !important; border-radius: var(--h-r-sm) !important;
+  color: var(--h-on-dark-2) !important;
+}
+.workspace-sidebar a:hover, [class*="sidebar"][class*="workspace"] a:hover{
+  color: #fff !important; background: rgba(255,255,255,.08) !important;
+}
+.workspace-sidebar a.selected, [class*="sidebar"][class*="workspace"] a.selected{ color: #fff !important; }
+.navbar a, .navbar .navbar-nav > li > a{
+  display: inline-flex !important; border: none !important; background: transparent !important;
+  padding: 8px 10px !important; border-radius: 8px !important;
+  color: var(--h-on-dark) !important;
+}
+.navbar .navbar-nav > li > a:hover, .navbar .navbar-nav > li > a:focus{ color: #fff !important; }
+.navbar .navbar-nav > li > a.active{ color: var(--h-steel) !important; }
+.list-row a, .list-row-col a{
+  display: inline !important; border: none !important; background: transparent !important;
+  padding: 0 !important; border-radius: 0 !important; color: var(--h-navy) !important;
+  font-weight: 700; text-decoration: none !important;
+}
+.list-row a:hover, .list-row-col a:hover{ text-decoration: underline !important; background: transparent !important; }
+.comment-content a, .timeline-content a, .frappe-timeline a,
+.ql-editor a, .markdown-preview a, .text-editor a{
+  display: inline !important; border: none !important; background: transparent !important;
+  padding: 0 !important; border-radius: 0 !important; color: var(--h-blue) !important;
+  font-weight: 700; text-decoration: underline !important;
+}
+
+/* ── status indicators (dots + pills) — the workflow palette ─────────────
+   Frappe's own indicator colour classes (.orange/.green/.red/...) are the
+   stable public hook here; we remap them rather than hunting for doctype-
+   specific status logic, so this covers docstatus, ToDo, workflow state,
+   and any custom doctype that reuses the standard indicator component. */
+.indicator.orange, .indicator-pill.orange, .indicator.yellow, .indicator-pill.yellow{
+  color: var(--h-amber) !important;
+}
+.indicator.orange::before, .indicator-pill.orange .indicator-pill-icon,
+.indicator.yellow::before, .indicator-pill.yellow .indicator-pill-icon{
+  background: var(--h-amber) !important;
+}
+.indicator.green, .indicator-pill.green{ color: var(--h-green) !important; }
+.indicator.green::before, .indicator-pill.green .indicator-pill-icon{
+  background: var(--h-green) !important;
+}
+.indicator.red, .indicator-pill.red, .indicator.pink, .indicator-pill.pink{
+  color: var(--h-red) !important;
+}
+.indicator.red::before, .indicator-pill.red .indicator-pill-icon,
+.indicator.pink::before, .indicator-pill.pink .indicator-pill-icon{
+  background: var(--h-red) !important;
+}
+.indicator.blue, .indicator-pill.blue{ color: var(--h-blue) !important; }
+.indicator.blue::before, .indicator-pill.blue .indicator-pill-icon{
+  background: var(--h-blue) !important;
+}
+.indicator.grey, .indicator.gray, .indicator-pill.grey, .indicator-pill.gray{
+  color: var(--h-faint) !important;
+}
+.indicator-pill{ border-radius: 99px; font-weight: 700; font-size: .74rem; }
+
+/* ── toasts / alerts — this is where "blue = success" actually lives ────── */
+.alert-message, .desk-alert, .frappe-toast-message{
+  border-radius: var(--h-r-md); font-weight: 700;
+}
+.alert-success, .frappe-toast-message.success{
+  border-inline-start: 3px solid var(--h-blue);
+  background: var(--h-blue-soft);
+  color: var(--h-navy-900);
+}
+.alert-danger, .frappe-toast-message.error{
+  border-inline-start: 3px solid var(--h-red);
+  background: var(--h-red-soft);
+}
+.alert-warning, .frappe-toast-message.warning{
+  border-inline-start: 3px solid var(--h-amber);
+  background: var(--h-amber-soft);
+}
+
+/* ── list view ─────────────────────────────────────────────────────────── */
+.list-row{ border-color: var(--h-line); }
+.list-row:hover{ background: var(--h-sand); }
+.list-row-checkbox:checked ~ *, .list-row.checked, .list-row-container.checked{
+  background: var(--h-blue-soft) !important;
+}
+.list-sidebar .list-link.active a, .list-sidebar .list-link.selected a{
+  color: var(--h-navy); font-weight: 700;
+}
+.list-sidebar .list-link a:hover{ color: var(--h-navy); }
+.page-head, .list-view .page-head{ background: var(--h-paper); border-color: var(--h-line); }
+
+/* ── forms — navy frame, in shades, on every control ──────────────────────
+   "بلمسات ودرجات": not one flat line — the border and background both carry
+   navy at different strengths per state, so the control reads as "framed in
+   the brand" rather than merely outlined. Rest state uses the lightest navy
+   (navy-300) so a form with 20 fields doesn't turn into a wall of dark
+   lines; hover deepens one step; focus goes to full navy plus a soft navy
+   glow. None of this uses --h-blue — blue stays reserved for the toast/
+   success family above, a focus ring is a framing cue, not a "this
+   succeeded" signal. */
+.form-control, textarea.form-control, select.form-control,
+input[type="text"], input[type="number"], input[type="date"],
+input[type="email"], input[type="tel"], input[type="url"], input[type="search"]{
+  border: 1.5px solid var(--h-navy-300);
+  border-radius: var(--h-r-sm);
+  background: linear-gradient(180deg, #fff, var(--h-paper) 180%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 1px rgba(29,45,68,.02);
+  transition: border-color .18s, box-shadow .18s;
+}
+.form-control:hover, select.form-control:hover{
+  border-color: var(--h-navy-500);
+}
+.form-control:focus, textarea.form-control:focus, select.form-control:focus{
+  border-color: var(--h-navy);
+  box-shadow: 0 0 0 3px rgba(29,45,68,.12), inset 0 1px 0 rgba(255,255,255,.6);
+  background: #fff;
+}
+.form-control:disabled, .form-control[disabled]{
+  border-color: var(--h-line); background: var(--h-sand); box-shadow: none;
+}
+/* checkboxes / radios — same family, so a form with mixed control types
+   still reads as one frame system rather than native-grey checkboxes next
+   to navy-framed text inputs. */
+input[type="checkbox"], input[type="radio"]{
+  accent-color: var(--h-navy);
+  outline: 1px solid var(--h-navy-300);
+  outline-offset: 1px;
+}
+input[type="checkbox"]:checked, input[type="radio"]:checked{
+  outline-color: var(--h-navy);
+}
+.form-section .section-head, .form-tabs .nav-link{
+  color: var(--h-navy-900); font-weight: 700;
+}
+.form-tabs .nav-link.active{
+  color: var(--h-navy);
+  border-bottom-color: var(--h-navy) !important;
+}
+.frappe-control label{ color: var(--h-muted); font-weight: 500; font-size: .82em; }
+.control-label{ color: var(--h-muted); }
+.form-sidebar .sidebar-label{ color: var(--h-faint); }
+
+/* ── modals / dialogs ──────────────────────────────────────────────────── */
+.modal-content{ border-radius: var(--h-r-lg); border: 1px solid var(--h-line); box-shadow: var(--h-shadow-2); }
+.modal-header{ border-color: var(--h-line); }
+.modal-title{ color: var(--h-navy-900); font-weight: 800; }
+
+/* ── awesomplete / suggestion dropdowns ───────────────────────────────── */
+.awesomplete ul{
+  border: 1.5px solid var(--h-navy-300); border-radius: var(--h-r-md); box-shadow: var(--h-shadow-1);
+}
+.awesomplete li:hover, .awesomplete li[aria-selected="true"]{
+  background: var(--h-sand);
+}
+
+/* ── timeline / comments ──────────────────────────────────────────────── */
+.timeline-dot{ background: var(--h-navy-300); }
+.comment-box, .timeline-item{ border-color: var(--h-line); }
+.avatar, .avatar-frame{ background: var(--h-navy-700); color:#fff; }
+
+/* ── grid / child table — the item table in invoices, journal entries,
+   quotations, anywhere a doctype has a Table field ────────────────────────
+   Unlike the sidebar section above, this targets a LONG-STANDING, stable
+   part of Frappe (frappe/public/js/frappe/form/grid.js and grid_row.js) —
+   the same system since early Frappe, not the newer v16 shell — so this is
+   themed with real confidence, not the heavier "verify after install"
+   hedging the sidebar needed. `.grid-static-col[data-fieldname] .static-area`
+   and `.grid-row[data-name]` are documented, actively-referenced selectors
+   (still current per Frappe's own dev docs as of mid-2026). */
+.grid-heading-row{
+  background: var(--h-sand);
+  border-bottom: 1.5px solid var(--h-navy-300);
+  font-weight: 800; color: var(--h-navy-900); font-size: .82em;
+}
+.grid-row{
+  border-bottom: 1px solid var(--h-line);
+  transition: background .15s;
+}
+.grid-row:hover{ background: var(--h-paper); }
+.grid-row.grid-row-selected, .grid-row.selected{
+  background: var(--h-blue-soft) !important;
+}
+.grid-static-col{
+  border-inline-end: 1px solid var(--h-line);
+}
+.grid-static-col .static-area{
+  color: var(--h-ink); font-size: .86em; padding: 7px 10px;
+}
+.grid-static-col[data-fieldname] .static-area:hover{
+  background: var(--h-sand); cursor: text;
+}
+/* the row-number / checkbox column reads as chrome, not data — dimmed */
+.row-index, .grid-row-check{ color: var(--h-faint); }
+/* editable cell input, in edit mode — same navy-frame-with-shades family
+   as every other control in this theme, not a bare native input */
+.grid-row input.input-sm, .grid-row select.input-sm,
+.grid-row textarea.input-sm{
+  border: 1.5px solid var(--h-navy-300) !important;
+  border-radius: 6px;
+  background: #fff;
+}
+.grid-row input.input-sm:focus, .grid-row select.input-sm:focus{
+  border-color: var(--h-navy) !important;
+  box-shadow: 0 0 0 2px rgba(29,45,68,.1);
+}
+/* "Add Row" and the grid's own footer/total strip */
+.grid-footer{ background: var(--h-paper); border-top: 1px solid var(--h-line); }
+.grid-footer .btn, .grid-add-row{
+  color: var(--h-navy); font-weight: 700; font-size: .84em;
+}
+.grid-footer .grid-total-row, .grid-total-row{
+  font-weight: 900; color: var(--h-navy-900);
+}
+/* the small expand-row arrow that opens the full row-form for a non-inline-
+   editable child doctype — recolour so it doesn't sit as a stray grey icon */
+.grid-row .btn-open-row, .grid-row .row-index .octicon{ color: var(--h-navy-300); }
+.grid-row .btn-open-row:hover{ color: var(--h-navy); }
+
+/* ── kanban ────────────────────────────────────────────────────────────── */
+.kanban-column-header{ color: var(--h-navy-900); font-weight: 800; }
+.kanban-card{ border-radius: var(--h-r-md); box-shadow: var(--h-shadow-1); }
+
+/* ── report / query report toolbar ────────────────────────────────────── */
+.report-summary .summary-value{ color: var(--h-navy-900); }
+/* Charts (frappe-charts) read their palette from data passed by the report
+   script, not from CSS — see saas_lead_funnel.py / saas_revenue_retention.py
+   in the SaaS kit, which already pass ["#1D2D44","#5083BC"] explicitly. If
+   you add report-level colour theming here, verify the frappe-charts config
+   API on your actual v16 build first — don't guess a global override. */
+
+/* ── login (desk-embedded variant, e.g. session-expired modal) ──────────── */
+.page-card{ border-radius: var(--h-r-lg); box-shadow: var(--h-shadow-2); border-color: var(--h-line); }
+.page-card-head{ color: var(--h-navy-900); font-weight: 800; }
+
+/* ── motion & accessibility ───────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+:focus-visible{ outline: 2px solid var(--h-navy); outline-offset: 2px; }
+
+/* ── NEW V16 SHELL — text sidebar, open by default ────────────────────────
+   Brought back from the earlier "radical redesign" project (glassmorphism
+   version, verified on demo.horizonerp.cloud) — but reimplemented here as a
+   pure CSS technique instead of the JS-built rail that project used, for the
+   same reason the rest of this file avoids assuming v16 internals: v16's
+   sidebar is still moving upstream (frappe/frappe#27499, #34734, #37646,
+   #38182 — all opened Jan–Mar 2026), so code that reads Frappe's internal
+   workspace list to build a custom rail could silently break on the next
+   point release. (horizon_rail.js — the one JS file this theme ships — adds
+   the open/close button below; it doesn't read any of that internal data
+   either, see the file's own header for why that keeps it safe.)
+
+   STATE MODEL — deliberately the opposite of an earlier draft of this file,
+   worth naming so nobody "fixes" it back by accident: the sidebar's OPEN,
+   full-width, names-visible look is the CSS DEFAULT — no class needed. A
+   `h-sidebar-collapsed` class, added by horizon_rail.js, is what narrows it
+   to the 68px icon-only rail. This way the sidebar is correct on first
+   paint with zero JavaScript having run yet — there's no flash of the wrong
+   state while the toggle script loads. The COLLAPSED state still needs
+   ZERO knowledge of child markup to work: narrow the container and hide
+   overflow. Every nav pattern renders [icon][text] in that order with a
+   fixed-width icon first, so a narrow, overflow-hidden container clips the
+   text and leaves the icon visible — without ever selecting the text node
+   directly. If Frappe already sets a `title` attribute on these links (it
+   does, for accessibility), the browser's native tooltip shows the
+   workspace name on hover in that collapsed state — no JS required for
+   that either.
+
+   VERIFY-AFTER-INSTALL NOTE: this targets the sidebar by the same broad
+   selector as the section above, on purpose (see that section's comment).
+   If your instance's actual sidebar wrapper uses a different class, open
+   dev tools, find the real one, and add it to the selector list below —
+   don't guess at nested internals beyond that. The hierarchy-shading block
+   further down carries a SECOND, separate uncertainty of its own — flagged
+   there specifically, since it's a bigger guess than everything else here. */
+:root{ --h-rail-w: 68px; --h-rail-w-open: 232px; }
+
+/* base = OPEN. full width, names visible, scrollable if the list is long. */
+.workspace-sidebar, [class*="sidebar"][class*="workspace"]{
+  width: var(--h-rail-w-open) !important;
+  min-width: var(--h-rail-w-open) !important;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: 78px; /* room for the logo tile below */
+  position: relative;
+  background: var(--h-navy-900);
+  border-inline-end: 1px solid rgba(255,255,255,.08);
+  box-shadow: var(--h-shadow-2);
+}
+/* logo tile at the top of the rail — a decorated ::before, so it never
+   touches real DOM. Swap the "H" for a background-image once you have the
+   brand-book PNG if you want the exact mark instead of a CSS letter. */
+.workspace-sidebar::before, [class*="sidebar"][class*="workspace"]::before{
+  content: "H";
+  position: absolute;
+  top: 14px; inset-inline-start: 50%;
+  transform: translateX(-50%);
+  width: 40px; height: 40px;
+  border-radius: var(--h-r-sm);
+  background: #fff; color: var(--h-navy);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 1.1rem; font-family: var(--h-font);
+}
+html[dir="rtl"] .workspace-sidebar::before,
+html[dir="rtl"] [class*="sidebar"][class*="workspace"]::before{
+  transform: translateX(50%);
+}
+/* links, open/base look: full row, name visible, icon + text side by side */
+.workspace-sidebar a, [class*="sidebar"][class*="workspace"] a{
+  align-items: center; justify-content: flex-start;
+  width: 100%; height: 44px;
+  white-space: nowrap; overflow: hidden;
+  margin-bottom: 2px; padding-inline: 16px !important; gap: 12px;
+  /* border/background/padding-reset/colour for this selector are set in
+     the "links → buttons" exceptions block above — kept there on purpose,
+     since that's also where they have to beat the global chip rule's
+     !important. Splitting layout (here) from colour (there) for the same
+     element is not ideal, but merging them would mean either duplicating
+     the rail's layout up next to the button code (worse for readability)
+     or moving the whole button-exclusion system down here (breaks the
+     "exceptions right next to what they're excepting from" structure).
+     This comment is the pointer between the two halves. */
+}
+.workspace-sidebar a.selected, .workspace-sidebar a.active,
+[class*="sidebar"][class*="workspace"] a.selected{
+  background: rgba(143,168,204,.18) !important; /* !important: must beat the
+    exceptions block's own `background: transparent !important` above,
+    which applies to every rail link including this more-specific state */
+  border-inline-start: 2px solid var(--h-steel);
+}
+.workspace-sidebar .sec, .workspace-sidebar [class*="section-title"],
+[class*="sidebar"][class*="workspace"] [class*="section-title"]{
+  display: block; padding: 16px 16px 6px; font-size: .7rem; font-weight: 800;
+  letter-spacing: .05em; text-transform: uppercase; color: var(--h-on-dark-3) !important;
+}
+
+/* ── rail — COLLAPSED state ────────────────────────────────────────────
+   Toggled by horizon_rail.js adding `h-sidebar-collapsed` on <html> — on
+   outside-click, on clicking a link inside the rail, or by hand via the
+   toggle button. Narrows the container back down and re-clips the text,
+   the exact inverse of the base rules above. */
+html.h-sidebar-collapsed .workspace-sidebar,
+html.h-sidebar-collapsed [class*="sidebar"][class*="workspace"]{
+  width: var(--h-rail-w) !important;
+  min-width: var(--h-rail-w) !important;
+  overflow: hidden;
+  box-shadow: none;
+}
+html.h-sidebar-collapsed .workspace-sidebar a,
+html.h-sidebar-collapsed [class*="sidebar"][class*="workspace"] a{
+  width: var(--h-rail-w) !important;
+  justify-content: center !important;
+  padding-inline: 0 !important;
+}
+html.h-sidebar-collapsed .workspace-sidebar .sec,
+html.h-sidebar-collapsed .workspace-sidebar [class*="section-title"],
+html.h-sidebar-collapsed [class*="sidebar"][class*="workspace"] [class*="section-title"]{
+  display: none; /* pure text with no icon — clipping it would leave a blank row */
+}
+/* collapsed rail: hierarchy shading doesn't apply — nested items aren't
+   visible at all at 68px, so reset the depth padding/tint back to flat.
+   (The hierarchy rules themselves live further down, scoped to the base/
+   open state only, so this reset only matters if a future edit removes
+   that scoping — kept here as a guard, cheap insurance either way.) */
+html.h-sidebar-collapsed .workspace-sidebar li li a,
+html.h-sidebar-collapsed [class*="sidebar"][class*="workspace"] li li a{
+  padding-inline-start: 0 !important;
+  background: transparent !important;
+}
+
+/* the toggle button — one real element injected once by horizon_rail.js,
+   pinned to the rail's outer edge in both states (logical `inset-inline-end`
+   so it lands correctly whether the page is RTL or LTR without a separate
+   rule). Rendered as a navy circle so it reads as a control, not a link —
+   deliberately NOT run through the "links → buttons" chip treatment above
+   even though it's technically a <button>, since that rule only ever
+   touched <a> elements to begin with. */
+.h-rail-toggle{
+  position: absolute;
+  top: 78px; /* sits just under the logo tile */
+  inset-inline-end: -13px;
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--h-navy);
+  border: 2px solid var(--h-navy-950);
+  color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  z-index: 20;
+  box-shadow: var(--h-shadow-1);
+  transition: background .18s, transform .25s;
+}
+.h-rail-toggle:hover{ background: var(--h-navy-700); }
+.h-rail-toggle svg{ transition: transform .25s; }
+/* arrow points "close" (inward) when open — the default — and flips to
+   point "open" (outward) once collapsed, so it always previews what
+   clicking it will do next rather than what state you're currently in. */
+html.h-sidebar-collapsed .h-rail-toggle svg{ transform: rotate(180deg); }
+
+/* ── hierarchy shading — parent/child depth, in navy shades ──────────────
+   Scoped to the OPEN/base state only — collapsed shows icons alone, so
+   depth has nothing to attach to there (see the reset above).
+   THIS BLOCK CARRIES MORE UNCERTAINTY than the rest of the file and is
+   flagged as such deliberately, not silently shipped as if verified: it's
+   the one place this theme has to guess at NESTED markup, not just an
+   outer wrapper. Two techniques are stacked so whichever matches your
+   actual v16 instance takes effect — check dev tools after installing and
+   delete whichever block does nothing on your instance:
+     (a) STRUCTURAL depth — assumes children render as nested <li>/<ul>,
+         the conventional way to build any tree/nested-list UI. If true,
+         no class names need to match at all, at any depth.
+     (b) EXPLICIT depth markers — assumes Frappe instead flags depth with
+         something like `data-level="1"` or a `level-1` class on a flat
+         list (plausible for v16's rebuilt sidebar). The `[class*="level-N"]`
+         / `[data-level="N"]` selectors below cover that case.
+   Depth reads as "receding into the rail" rather than "more important":
+   each level down gets a touch more steel tint and a touch less weight,
+   the opposite direction from how the selected-state highlight (above)
+   uses steel — that one marks "current", these mark "nested". */
+html:not(.h-sidebar-collapsed) .workspace-sidebar li li a,
+html:not(.h-sidebar-collapsed) [class*="sidebar"][class*="workspace"] li li a,
+html:not(.h-sidebar-collapsed) [class*="level-1"] > a,
+html:not(.h-sidebar-collapsed) [data-level="1"] > a{
+  padding-inline-start: 30px !important;
+  background: rgba(143,168,204,.07) !important;
+  font-weight: 700;
+  font-size: .93em;
+}
+html:not(.h-sidebar-collapsed) .workspace-sidebar li li li a,
+html:not(.h-sidebar-collapsed) [class*="sidebar"][class*="workspace"] li li li a,
+html:not(.h-sidebar-collapsed) [class*="level-2"] > a,
+html:not(.h-sidebar-collapsed) [data-level="2"] > a{
+  padding-inline-start: 44px !important;
+  background: rgba(143,168,204,.12) !important;
+  font-weight: 500;
+  font-size: .89em;
+}
+html:not(.h-sidebar-collapsed) .workspace-sidebar li li li li a,
+html:not(.h-sidebar-collapsed) [class*="sidebar"][class*="workspace"] li li li li a,
+html:not(.h-sidebar-collapsed) [class*="level-3"] > a,
+html:not(.h-sidebar-collapsed) [data-level="3"] > a{
+  padding-inline-start: 58px !important;
+  background: rgba(143,168,204,.17) !important;
+  font-weight: 500;
+  font-size: .86em;
+}
+
+/* ── mobile ────────────────────────────────────────────────────────────
+   768px matches Frappe's own Bootstrap-based breakpoint (md), so this lines
+   up with where Frappe's native layout already starts adapting, rather than
+   picking an arbitrary number of my own.
+
+   The sidebar's desktop default is OPEN — deliberately, per the earlier
+   decision above. On a phone that same default would hand over 60%+ of the
+   viewport to the sidebar before the person has even done anything, so
+   mobile gets the opposite default: START narrow, and let the toggle turn
+   it into a temporary FULL-HEIGHT OVERLAY (position:fixed) rather than an
+   inline flex sibling — an inline expand would still squeeze the content
+   column to almost nothing on a narrow screen. Collapsing it back returns
+   it to the normal, non-overlay, narrow-rail flow — no compensating margin
+   needed anywhere else, because in that state it behaves exactly like the
+   desktop *collapsed* rail always has. */
+@media (max-width: 768px){
+  .workspace-sidebar, [class*="sidebar"][class*="workspace"]{
+    width: var(--h-rail-w) !important;
+    min-width: var(--h-rail-w) !important;
+    overflow: hidden;
+  }
+  .workspace-sidebar a, [class*="sidebar"][class*="workspace"] a{
+    width: var(--h-rail-w) !important;
+    justify-content: center !important;
+    padding-inline: 0 !important;
+  }
+  .workspace-sidebar .sec, .workspace-sidebar [class*="section-title"],
+  [class*="sidebar"][class*="workspace"] [class*="section-title"]{
+    display: none;
+  }
+  /* hierarchy shading has nothing to attach to at icon-only width */
+  .workspace-sidebar li li a, [class*="sidebar"][class*="workspace"] li li a{
+    padding-inline-start: 0 !important; background: transparent !important;
+  }
+
+  /* the OPEN state on mobile = a temporary overlay drawer, not a squeeze */
+  html:not(.h-sidebar-collapsed) .workspace-sidebar,
+  html:not(.h-sidebar-collapsed) [class*="sidebar"][class*="workspace"]{
+    position: fixed !important;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: min(78vw, 280px) !important;
+    min-width: min(78vw, 280px) !important;
+    overflow-y: auto; overflow-x: hidden;
+    z-index: 90;
+    box-shadow: 0 0 0 2000px rgba(16,23,38,.55), var(--h-shadow-2);
+    /* the oversized spread shadow doubles as a dim backdrop over the
+       content behind it, without needing a second DOM element for one —
+       a real backdrop div would need its own click-to-dismiss wiring,
+       which duplicates logic horizon_rail.js already has for "tap outside
+       the sidebar" */
+  }
+  html:not(.h-sidebar-collapsed) .workspace-sidebar a,
+  html:not(.h-sidebar-collapsed) [class*="sidebar"][class*="workspace"] a{
+    width: 100% !important; justify-content: flex-start !important;
+    padding-inline: 16px !important;
+  }
+  html:not(.h-sidebar-collapsed) .workspace-sidebar .sec,
+  html:not(.h-sidebar-collapsed) [class*="sidebar"][class*="workspace"] [class*="section-title"]{
+    display: block;
+  }
+  html:not(.h-sidebar-collapsed) .workspace-sidebar li li a,
+  html:not(.h-sidebar-collapsed) [class*="sidebar"][class*="workspace"] li li a{
+    padding-inline-start: 30px !important; background: rgba(143,168,204,.07) !important;
+  }
+
+  /* the navbar search box is the other fixed-width element that overflows
+     a phone screen first — let it shrink instead of forcing a scrollbar */
+  #navbar-search, .navbar .search-bar input{ width: auto; min-width: 0; flex: 1; }
+
+  /* grid/child-table columns — best effort, see note: a phone can't fit 6+
+     accounting columns at readable width no matter how this is tuned, so
+     rather than crush every column to an unreadable sliver, force a
+     minimum row width and let the row's own container scroll horizontally.
+     `.form-grid` is the wrapper this assumes exists; if your instance's
+     wrapper differs, the min-width on the row itself is a safety net either
+     way — worst case the whole page scrolls sideways instead of a broken
+     inner scrollbar, which is recoverable, silently-crushed columns are not. */
+  .form-grid, .grid-body{ overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .grid-heading-row, .grid-row{ min-width: 560px; }
+}
+
+/* ── RTL ───────────────────────────────────────────────────────────────
+   Frappe already flips layout direction for Arabic; the rules above use
+   inline-* logical properties wherever a side was involved, so no separate
+   [dir="rtl"] block is needed here. */
+
+/* ── staying on-brand under Frappe's own Dark theme ───────────────────────
+   Users can still pick "Dark" from Settings → desk_theme (a real, documented
+   field on the User doctype — see README) and we don't take that choice away
+   from them. What we DO is make sure Horizon's palette wins even then, so
+   the product never looks like stock Frappe dark mode. This is CSS-only —
+   no JS needed to detect or react to the toggle.
+   Brand default: if you want every user to start on Light, set a Property
+   Setter on User.desk_theme (default = "Light") — that's the sanctioned
+   mechanism; this stylesheet is not the place to force it. */
+[data-theme="dark"]{
+  --h-navy-950:#0B1220; --h-navy-900:#131F33;
+}
+[data-theme="dark"] body{ background: var(--h-navy-950); color: var(--h-on-dark); }
+[data-theme="dark"] .page-card,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .form-control,
+[data-theme="dark"] .awesomplete ul{
+  background: var(--h-navy-900); border-color: rgba(255,255,255,.12); color: var(--h-on-dark);
+}
+[data-theme="dark"] .list-row:hover,
+[data-theme="dark"] .awesomplete li:hover{ background: rgba(255,255,255,.06); }
+[data-theme="dark"] .frappe-control label,
+[data-theme="dark"] .control-label{ color: var(--h-on-dark-3); }
+[data-theme="dark"] a{ color: var(--h-steel); }
+[data-theme="dark"] .btn-primary{ background: var(--h-blue) !important; border-color: var(--h-blue) !important; }
+/* indicators, navbar and buttons above already use tokens that read fine on
+   dark — only surfaces that Frappe itself inverts need a rule here. */
+
+/* ════════════════════════════════════════════════════════════════════════
+   v16.31 SHELL COMPATIBILITY — مقيسة على DOM الفعلي لبنش هورايزون (٢٦ أغسطس):
+   السايدبار في v16.31 هو .body-sidebar-container > .body-sidebar —
+   عائلة .workspace-sidebar الأصلية فوق لا تطابقه إطلاقًا فكان الرايل
+   كله ميتًا (نفس ما قيس في horizon_command بمتصفح حقيقي: querySelector
+   رجّع null). إضافة في آخر الملف عمدًا — الأصل محفوظ كما سُلّم، والتكرار
+   مقصود عشان أي رجوع لـDOM القديم يفضل شغالًا برضه.
+   ════════════════════════════════════════════════════════════════════ */
+.body-sidebar-container{
+  background: var(--h-navy) !important;
+  width: var(--h-rail-w-open) !important;
+  min-width: var(--h-rail-w-open) !important;
+  transition: width .18s ease, min-width .18s ease;
+  overflow: hidden;
+}
+html.h-sidebar-collapsed .body-sidebar-container{
+  width: var(--h-rail-w) !important;
+  min-width: var(--h-rail-w) !important;
+}
+html.h-sidebar-collapsed .body-sidebar-container .sidebar-item-label{ display: none !important; }
+/* استثناء قاعدة الشيبس العامة لروابط السايدبار الجديد. الخصوصية (0,5,1)
+   عمدًا — قاعدة الشيبس (0,4,1) بأربع :not، والاستثناء لازم يغلبها
+   بالخصوصية لا بترتيب المصدر (كلاهما !important، والخصوصية تُحسم أولًا —
+   استثناءات العائلة القديمة فوق (0,2,1) ما كانتش هتكسبها أصلًا) */
+.body-sidebar-container a:not(.btn):not(.navbar-brand):not(.app-logo):not(.dropdown-item){
+  display: flex !important; border: none !important; background: transparent !important;
+  padding: 6px 10px !important; border-radius: var(--h-r-sm) !important;
+  color: var(--h-on-dark-2) !important; box-shadow: none !important;
+}
+.body-sidebar-container a:not(.btn):not(.navbar-brand):not(.app-logo):not(.dropdown-item):hover{ background: rgba(255,255,255,.08) !important; color: #fff !important; box-shadow: none !important; }
+.body-sidebar-container .sidebar-item-label{ color: var(--h-on-dark-2) !important; }
+.body-sidebar-container .sidebar-item-icon svg{ stroke: var(--h-on-dark-2) !important; }

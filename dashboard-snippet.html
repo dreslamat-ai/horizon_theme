@@ -1,0 +1,55 @@
+<!--
+  Horizon Dashboard — Command Center snippet
+  ============================================================================
+  استخدامه: Desk → مساحة العمل بتاعتك → Edit → أضف "HTML Block" → الصق ده.
+  الأرقام تحت أمثلة — استبدلها بقيم حقيقية، أو بمتغيرات Jinja لو الـWorkspace
+  بيدعم ده في نسختك، أو خلّي فريقك يبني عليه سكريبت تقرير بسيط لاحقًا.
+  كل الألوان بتتبع Horizon Theme Settings تلقائيًا — تغيير اللون الأساسي هناك
+  بيغيّر شريط الأرقام وعناوين البانلز هنا كمان، من غير ما تلمس السنيبت ده.
+  ============================================================================
+-->
+<div class="cc-wrap">
+
+  <div class="cc-strip">
+    <div class="cc-m"><div class="cc-l">صافي المركز النقدي</div><div class="cc-v">2,140,000</div></div>
+    <div class="cc-m"><div class="cc-l">انحراف التكلفة</div><div class="cc-v warn">+3.1٪</div></div>
+    <div class="cc-m"><div class="cc-l">ديون متأخرة</div><div class="cc-v down">96,300</div></div>
+    <div class="cc-m"><div class="cc-l">هامش الشهر</div><div class="cc-v up">14.6٪</div></div>
+    <div class="cc-m"><div class="cc-l">أوامر تشغيل نشطة</div><div class="cc-v">34</div></div>
+    <div class="cc-m"><div class="cc-l">مشاريع نشطة</div><div class="cc-v">6</div></div>
+  </div>
+
+  <div class="cc-body">
+    <div class="cc-panel">
+      <h4>أحدث العمليات</h4>
+      <table class="cc-table">
+        <tr><th>المستند</th><th>الطرف</th><th class="num">القيمة</th><th>الحالة</th></tr>
+        <tr>
+          <td>SI-2026-00042</td><td>مؤسسة الأفق</td><td class="num">4,297.80</td>
+          <td><span class="indicator-pill green" style="padding:2px 8px;font-size:.68rem">مدفوعة</span></td>
+        </tr>
+        <tr>
+          <td>SI-2026-00041</td><td>شركة النخيل</td><td class="num">18,400,000</td>
+          <td><span class="indicator-pill orange" style="padding:2px 8px;font-size:.68rem">غير مدفوعة</span></td>
+        </tr>
+        <tr>
+          <td>JV-2026-00089</td><td>مصنع الرياض</td><td class="num">182,400</td>
+          <td><span class="indicator-pill green" style="padding:2px 8px;font-size:.68rem">معتمد</span></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="cc-panel">
+      <h4>تنبيهات</h4>
+      <div class="cc-ai">
+        <div class="cc-ai-row"><span class="dot" style="background:var(--h-red)"></span>
+          <p>هامش مشروع النخيل نزل من 16.4٪ لـ 9.1٪</p></div>
+        <div class="cc-ai-row"><span class="dot" style="background:var(--h-amber)"></span>
+          <p>3 أوامر تغيير بقيمة 214,000 لسه معلّقة</p></div>
+        <div class="cc-ai-row"><span class="dot" style="background:var(--h-blue)"></span>
+          <p>محتجزات مجمع الواحة مستحقة إفراج خلال 60 يوم</p></div>
+      </div>
+    </div>
+  </div>
+
+</div>

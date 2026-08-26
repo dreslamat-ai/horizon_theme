@@ -1,0 +1,11 @@
+[project]
+name = "horizon_theme"
+version = "0.1.0"
+description = "Horizon Desk Theme — visual re-skin of Frappe Desk (v16+) in the Horizon identity"
+authors = [{ name = "Horizon Smart Systems", email = "support@horizonerp.cloud" }]
+requires-python = ">=3.10"
+dependencies = []
+
+[build-system]
+requires = ["flit_core >=3.4,<4"]
+build-backend = "flit_core.buildapi"

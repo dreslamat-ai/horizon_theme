@@ -1,0 +1,105 @@
+/* ============================================================================
+   HORIZON DASHBOARD — "Command Center" components
+   ============================================================================
+   Chosen after showing three researched directions side-by-side on identical
+   data (dense/Command-Center vs calm/Editorial vs structured/Classic
+   Enterprise) — this is the one picked. Grounded in the same 2026 fintech/
+   ERP UI research cited when the directions were first shown: density lives
+   inside disciplined panels, colour carries state only, figures are
+   tabular-aligned — not decoration layered on top of a template.
+
+   WHAT THIS FILE IS: a small set of NEW, namespaced CSS classes (all
+   prefixed `cc-`, for "Command Center") — not an override of any existing
+   Frappe or Desk selector. That's a deliberate safety choice, the same one
+   applied to the sidebar rail: this file doesn't know or assume anything
+   about Frappe's own dashboard/workspace internals, which is exactly the
+   part of v16 still least settled (see the compatibility note in
+   horizon_desk.css). Instead, these classes only ever render where you put
+   them — which in practice means a Workspace "HTML Block".
+
+   HOW TO USE IT: Desk → your Workspace → Edit → add an HTML Block → paste
+   markup using these classes. A ready-to-adapt example, with the exact
+   structure shown in the three-directions comparison, ships alongside this
+   file as dashboard-snippet.html — copy it, swap in real field values (or a
+   Jinja/report script if you want it live), done. Nothing to install beyond
+   this theme; the classes are already loaded on every Desk page because
+   this file is in app_include_css.
+
+   Every colour and the font below is a `var(--h-*)` already defined in
+   horizon_desk.css — which means every one of them already responds to
+   Horizon Theme Settings automatically. Changing the primary colour there
+   changes the KPI strip and panel headers here too, with no separate
+   dashboard-specific settings needed for that part.
+   ========================================================================== */
+
+:root{
+  /* only the two spacing tokens this file actually uses — not a full scale,
+     to avoid implying a design-system commitment beyond what shipped */
+  --h-space-4: 16px;
+  --h-space-6: 24px;
+}
+
+.cc-wrap{ padding: var(--h-space-4) var(--h-space-6); background:#fff; }
+
+/* ── the KPI strip — one bordered row, not cards. Deliberately: Command
+   Center's whole premise is that six equally-sized cards would waste
+   vertical space six power users don't have; a single dense row does the
+   same job in a quarter of the height. ── */
+.cc-strip{
+  display:flex; gap:0; border:1px solid var(--h-line); border-radius:10px;
+  overflow:hidden; margin-bottom: var(--h-space-4);
+}
+.cc-strip .cc-m{ flex:1; padding:12px 16px; border-inline-end:1px solid var(--h-line); }
+.cc-strip .cc-m:last-child{ border-inline-end:none; }
+.cc-strip .cc-l{ font-size:.66rem; font-weight:800; color:var(--h-faint); text-transform:uppercase; letter-spacing:.03em; }
+.cc-strip .cc-v{
+  font-family:'JetBrains Mono',monospace; font-size:1.05rem; font-weight:700;
+  color:var(--h-navy-900); margin-top:2px; font-variant-numeric:tabular-nums;
+}
+/* state colour, not decoration — same rule as everywhere else in this theme:
+   blue only ever means something went right, amber/red are the workflow
+   palette, never swapped in as a stylistic accent */
+.cc-strip .cc-v.up{ color:var(--h-blue); }
+.cc-strip .cc-v.warn{ color:var(--h-amber); }
+.cc-strip .cc-v.down{ color:var(--h-red); }
+@media (max-width:760px){
+  .cc-strip{ flex-wrap:wrap; }
+  .cc-strip .cc-m{ flex:1 1 45%; border-bottom:1px solid var(--h-line); }
+}
+
+/* ── the two-panel body: a wide table panel + a narrow alerts panel ──────
+   300px is a fixed width, not a fraction, on purpose — an alerts feed
+   doesn't need to grow with the viewport the way a data table does; giving
+   it a flexible share would just stretch short text across empty space. */
+.cc-body{ display:grid; grid-template-columns: 1fr 300px; gap: var(--h-space-4); align-items:start; }
+@media (max-width:860px){ .cc-body{ grid-template-columns:1fr; } }
+
+.cc-panel{ border:1px solid var(--h-line); border-radius:8px; background:#fff; }
+.cc-panel h4{
+  font-size:.72rem; font-weight:800; color:var(--h-navy-900); text-transform:uppercase;
+  letter-spacing:.03em; padding:9px 14px; border-bottom:1px solid var(--h-line);
+  background:var(--h-paper); margin:0; border-radius:8px 8px 0 0;
+}
+
+/* the data table — reuses the same tabular-nums + hover-row conventions as
+   the grid/list styling elsewhere in this theme, so a table living inside a
+   Workspace HTML block still feels like the same product as a real list view */
+.cc-table{ width:100%; border-collapse:collapse; font-size:.79rem; }
+.cc-table th{ text-align:start; font-size:.66rem; font-weight:800; color:var(--h-faint);
+  padding:8px 14px; border-bottom:1px solid var(--h-line); }
+.cc-table th.num, .cc-table td.num{ text-align:end; font-family:'JetBrains Mono',monospace; font-variant-numeric:tabular-nums; }
+.cc-table td{ padding:7px 14px; border-bottom:1px solid var(--h-line); color:var(--h-ink); font-weight:600; }
+.cc-table tr:last-child td{ border-bottom:none; }
+.cc-table tr:hover td{ background:var(--h-paper); }
+
+/* the alerts panel — short rows, not another card-per-alert; a status dot
+   plus one line each, several visible without scrolling */
+.cc-ai{ padding:14px; }
+.cc-ai-row{ display:flex; gap:8px; padding:9px 0; border-bottom:1px dashed var(--h-line); font-size:.78rem; }
+.cc-ai-row:last-child{ border-bottom:none; }
+.cc-ai-row .dot{ width:6px; height:6px; border-radius:50%; flex:none; margin-top:5px; }
+.cc-ai-row p{ margin:0; color:var(--h-ink); font-weight:600; line-height:1.7; }
+
+@media (prefers-color-scheme: dark){
+  .cc-wrap, .cc-panel, .cc-strip{ background-color:#fff !important; }
+}
