@@ -797,6 +797,10 @@ html:not(.h-sidebar-collapsed) [data-level="3"] > a{
   transition: width .18s ease, min-width .18s ease;
   overflow: hidden;
 }
+/* الابنة .body-sidebar بترسم خلفية فاتحة خاصة بها فوق الحاوية وبتغطيها
+   بالكامل (مقيس: الحاوية rgb(29,45,68) والابنة rgb(248,248,248) فوقها —
+   فبان السايدبار أبيض بنص فاتح غير مقروء) */
+.body-sidebar-container .body-sidebar{ background: transparent !important; }
 html.h-sidebar-collapsed .body-sidebar-container{
   width: var(--h-rail-w) !important;
   min-width: var(--h-rail-w) !important;
